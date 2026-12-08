@@ -126,13 +126,21 @@ Public Class Options
         'reset the in memory list of browsers object
         BrowserConfig.Browsers.Clear()
 
+        BrowserConfig.IamDefaultBrowser = IsBrowserChooserDefault()
+
         If Not BrowserConfig.IamDefaultBrowser Then
 
             Dim Answer As MsgBoxResult = MsgBox("Browser Chooser is not currently set as your default browser. Would you like to make it so now?" & vbCrLf & "(Without being the default browser, Browser Chooser's usefullness rapidly declines...)", MsgBoxStyle.YesNo)
 
             If Answer = MsgBoxResult.Yes Then
                 BrowserConfig.IamDefaultBrowser = True
-                SetDefaultBrowserPath()
+
+                Dim result As String = SetDefaultBrowserPath()
+
+                MsgBox("SetDefaultBrowserPath returned:" & vbCrLf &
+                   result & vbCrLf & vbCrLf &
+                   "IamDefaultBrowser = " &
+                   BrowserConfig.IamDefaultBrowser.ToString())
             Else
                 BrowserConfig.IamDefaultBrowser = False
             End If
@@ -468,7 +476,26 @@ Public Class Options
             MsgBox(SetDefaultBrowserPath)
         End If
     End Sub
+    Private Function IsBrowserChooserDefault() As Boolean
 
+        Try
+            Using key = Registry.CurrentUser.OpenSubKey(
+            "Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice")
+
+                If key Is Nothing Then Return False
+
+                Return String.Equals(
+                CStr(key.GetValue("ProgId", "")),
+                "BrowserChooserHTML",
+                StringComparison.OrdinalIgnoreCase)
+
+            End Using
+
+        Catch ex As Exception
+            Return False
+        End Try
+
+    End Function
     Public Function SetDefaultBrowserPath() As String
 
         If OS_Version() = "Windows XP" Then
